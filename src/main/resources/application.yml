@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: order-service
+  
+  # Enable virtual threads
+  threads:
+    virtual:
+      enabled: true
+  
+  # Database configuration
+  datasource:
+    url: jdbc:postgresql://localhost:5432/orders
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 100  # Higher pool size works well with virtual threads
+      minimum-idle: 10
+      connection-timeout: 20000
+  
+  # JPA configuration
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+  
+  # Kafka configuration
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: order-processor
+      auto-offset-reset: earliest
+      enable-auto-commit: true
+    producer:
+      acks: 1
+      retries: 3
+
+# Actuator endpoints for monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# Server configuration
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 200  # Not relevant with virtual threads, but keeping for comparison
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.example.orders: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"

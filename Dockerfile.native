@@ -1,0 +1,36 @@
+FROM ghcr.io/graalvm/graalvm-ce:java25 AS builder
+
+WORKDIR /app
+
+# Install native-image
+RUN gu install native-image
+
+# Copy Maven wrapper and pom.xml
+COPY mvnw .
+COPY .mvn .mvn
+COPY pom.xml .
+
+# Download dependencies
+RUN ./mvnw dependency:go-offline
+
+# Copy source code
+COPY src src
+
+# Build native image
+RUN ./mvnw -Pnative native:compile
+
+# Runtime stage
+FROM ubuntu:22.04
+
+WORKDIR /app
+
+# Copy native executable
+COPY --from=builder /app/target/order-service .
+
+# Create non-root user
+RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8080
+
+ENTRYPOINT ["./order-service"]
